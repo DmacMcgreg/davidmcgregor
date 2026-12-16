@@ -43,23 +43,6 @@
       })();
     </script>
 
-    <!-- Home page: preload the hero sculpture poster, the largest image on first paint -->
-    <script>
-      (function () {
-        var p = location.pathname.replace(/\/+$/, '');
-        if (p === '' || /^\/[a-z]{2}$/.test(p)) {
-          var l = document.createElement('link');
-          l.rel = 'preload';
-          l.as = 'image';
-          l.href = '/media/sculpture/poster.webp';
-          l.setAttribute('imagesrcset', '/media/sculpture/poster-small.webp 600w, /media/sculpture/poster.webp 1200w');
-          l.setAttribute('imagesizes', '(max-width: 767px) 82vw, 46vw');
-          l.setAttribute('fetchpriority', 'high');
-          document.head.appendChild(l);
-        }
-      })();
-    </script>
-
     <!-- v2 design tweaks (read by app at runtime) -->
     <script>
       window.TWEAKS = {

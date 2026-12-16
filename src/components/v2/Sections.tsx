@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { MagneticButton, Reveal, StaggerText } from './Primitives';
 import { ShaderHero, type ShaderIntensity } from './Shaders';
-import { HeroSculpture } from '../motion/HeroSculpture';
+import { HeroObject } from '../motion/HeroObject';
 import { PracticeScenes } from '../motion/PracticeScenes';
 import { ParallaxScene } from '../motion/ParallaxScene';
 
@@ -44,7 +44,6 @@ export function V2Hero({ shaderIntensity = 'high' }: ShaderSectionProps) {
         <ShaderHero intensity={shaderIntensity} />
       </div>
       <div className="hero__vignette" />
-      <HeroSculpture targetRef={heroRef} />
 
       <div className="hero__meta">
         <div className="hero__meta-row">
@@ -58,14 +57,18 @@ export function V2Hero({ shaderIntensity = 'high' }: ShaderSectionProps) {
       </div>
 
       <div className="container hero__content">
-        <h1 className="hero__title">
-          <div className="hero__title-row">
-            <StaggerText text="David" className="hero__first" stagger={50} />
-          </div>
-          <div className="hero__title-row">
-            <StaggerText text="McGregor" className="hero__last" delay={200} stagger={50} />
-          </div>
-        </h1>
+        {/* The object is placed against the name: beside it on wide screens, above it on narrow. */}
+        <div className="hero__stage">
+          <HeroObject targetRef={heroRef} />
+          <h1 className="hero__title">
+            <div className="hero__title-row">
+              <StaggerText text="David" className="hero__first" stagger={50} />
+            </div>
+            <div className="hero__title-row">
+              <StaggerText text="McGregor" className="hero__last" delay={0} stagger={50} />
+            </div>
+          </h1>
+        </div>
 
         <div className="hero__bottom">
           <Reveal delay={900}>

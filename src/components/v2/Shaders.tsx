@@ -65,6 +65,7 @@ export function ShaderHero({ intensity = 'medium' }: ShaderProps) {
       uniform vec2 uRes;
       uniform vec2 uMouse;
       uniform float uIntensity;
+      uniform vec3 uPool; // the hero object: xy centre in uv, z radius as a share of height
 
       vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
       vec2 mod289(vec2 x){return x-floor(x*(1.0/289.0))*289.0;}
@@ -108,7 +109,7 @@ export function ShaderHero({ intensity = 'medium' }: ShaderProps) {
         vec2 p=uv;
         p.x*=aspect;
 
-        float t=uTime*0.04*uIntensity;
+        float t=uTime*0.022*uIntensity; // slow: the object is the thing that moves
 
         vec2 q=vec2(fbm(p+vec2(t*0.3,0.0)), fbm(p+vec2(1.7,9.2)+t*0.2));
         vec2 r=vec2(fbm(p+q*1.5+vec2(t*0.4,3.1)), fbm(p+q*1.5+vec2(8.3,2.8)+t*0.3));
@@ -117,7 +118,7 @@ export function ShaderHero({ intensity = 'medium' }: ShaderProps) {
         vec2 mp = uMouse;
         mp.x *= aspect;
         float dm = length(p - mp);
-        float mouseGlow = exp(-dm*3.5)*0.32*uIntensity;
+        float mouseGlow = exp(-dm*3.5)*0.16*uIntensity;
 
         vec3 cDark   = vec3(0.027, 0.035, 0.055);
         vec3 cDeep   = vec3(0.039, 0.086, 0.157);
@@ -133,15 +134,26 @@ export function ShaderHero({ intensity = 'medium' }: ShaderProps) {
 
         float goldMask = smoothstep(0.55, 0.95, n*1.2 + r.y*0.3 - uv.y*0.35);
         goldMask *= smoothstep(0.0, 0.5, 1.0 - uv.y);
-        col = mix(col, cGold, goldMask*0.35);
+        col = mix(col, cGold, goldMask*0.26);
 
-        vec2 hp = vec2(0.22 + sin(uTime*0.15)*0.06, 0.72 + cos(uTime*0.12)*0.05);
-        hp.x *= aspect;
-        float spot = exp(-length(p-hp)*2.8);
-        col += cGoldHi * spot * 0.12 * uIntensity;
+        // One light for the whole hero: a warm pool on the marble behind the object, falling
+        // away toward the name so the lettering sits on darker, quieter stone.
+        vec2 pp = uPool.xy;
+        pp.x *= aspect;
+        float pd = length(p - pp) / uPool.z;
+        float pool = exp(-pd*pd*0.8);
+        float lum = dot(col, vec3(0.30, 0.59, 0.11));
+        col = mix(col, vec3(0.050, 0.075, 0.120), (1.0 - pool) * 0.38);
+        col = mix(col, lum * vec3(1.62, 1.10, 0.58), pool * 0.62);
+        col *= mix(vec3(0.46, 0.50, 0.60), vec3(1.34), pool);
+
+        // fine gold veining where the ink folds, catching the light
+        float vein = smoothstep(0.06, 0.0, abs(n + r.x*0.35 - 0.10));
+        col += cGold * vein * (0.015 + 0.05 * pool);
+        col += cGoldHi * pool * 0.03 * uIntensity;
 
         col += cGoldHi * mouseGlow;
-        col += cGold * exp(-dm*1.6) * 0.09 * uIntensity;
+        col += cGold * exp(-dm*1.6) * 0.05 * uIntensity;
 
         float grain = fract(sin(dot(uv, vec2(12.9898, 78.233))) * 43758.5453);
         col += (grain - 0.5) * 0.015;
@@ -169,6 +181,7 @@ export function ShaderHero({ intensity = 'medium' }: ShaderProps) {
     const uRes = gl.getUniformLocation(prog, 'uRes');
     const uMouse = gl.getUniformLocation(prog, 'uMouse');
     const uIntensity = gl.getUniformLocation(prog, 'uIntensity');
+    const uPool = gl.getUniformLocation(prog, 'uPool');
 
     const intensityMap: Record<ShaderIntensity, number> = { low: 0.4, medium: 0.9, high: 1.6 };
     const intAmount = intensityMap[intensity] ?? 0.9;
@@ -184,7 +197,8 @@ export function ShaderHero({ intensity = 'medium' }: ShaderProps) {
     window.addEventListener('mousemove', onMove);
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // The marble is soft, so 1.5x is plenty and leaves frame time for the hero object.
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       canvas.width = Math.floor(w * dpr);
@@ -194,6 +208,26 @@ export function ShaderHero({ intensity = 'medium' }: ShaderProps) {
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
+
+    // Where the hero object sits, so the pool of light lands behind it. Fonts loading and
+    // scrolling both move it, so it is re-read now and then and eased, never snapped.
+    const pool = [0.74, 0.54, 0.62];
+    let poolSet = false;
+    let tick = 0;
+    const findPool = () => {
+      const obj = canvas.closest('.hero')?.querySelector('.hero__object');
+      const box = canvas.getBoundingClientRect();
+      if (!obj || !box.width || !box.height) return;
+      const o = obj.getBoundingClientRect();
+      const target = [
+        (o.left + o.width / 2 - box.left) / box.width,
+        1 - (o.top + o.height / 2 - box.top) / box.height,
+        // radius as a share of the hero's height; never so wide on a phone that it floods the name
+        Math.max(0.42 * Math.min(1, (box.width / box.height) * 1.1), (Math.min(o.width, o.height) / box.height) * 1.05),
+      ];
+      for (let i = 0; i < 3; i++) pool[i] = poolSet ? pool[i] + (target[i] - pool[i]) * 0.25 : target[i];
+      poolSet = true;
+    };
 
     // Pause while the hero is offscreen, as ShaderField and ShaderAurora do.
     let visible = true;
@@ -212,6 +246,8 @@ export function ShaderHero({ intensity = 'medium' }: ShaderProps) {
         gl.uniform1f(uTime, (now - start) / 1000);
         gl.uniform2f(uRes, canvas.width, canvas.height);
         gl.uniform2f(uMouse, mouse[0], mouse[1]);
+        if (tick++ % 12 === 0) findPool();
+        gl.uniform3f(uPool, pool[0], pool[1], pool[2]);
         gl.uniform1f(uIntensity, intAmount);
         gl.drawArrays(gl.TRIANGLES, 0, 6);
       }
