@@ -44,9 +44,20 @@ export type PlayerOptions = {
 
 const STRIDES = [8, 4, 2, 1];
 const FETCH_CONCURRENCY = 6;
-const DECODE_CONCURRENCY = 4;
+const DECODE_CONCURRENCY = 6;
+const MAX_STEP = 8; // frames per tick: a flick fast-forwards instead of outrunning the decoder
 const RADIUS = 8; // frames decoded on each side of the playhead
-const TARGET_RADIUS = 4; // and around where it is heading
+const SPAN = 24; // frames decoded ahead, along the way to the target
+const TARGET_RADIUS = 4; // and around the target itself
+
+/** `?seqdebug` counts draws that had to show a stand-in frame, for scrub tests. */
+const DEBUG = typeof location !== 'undefined' && location.search.includes('seqdebug');
+type ScrubStats = { draws: number; lagged: number; maxLag: number; blendMissing: number };
+declare global {
+  interface Window {
+    __seqStats?: Record<string, ScrubStats>;
+  }
+}
 
 export function pickSet(): 'desktop' | 'mobile' {
   if (typeof window === 'undefined') return 'desktop';
@@ -223,16 +234,28 @@ export class SequencePlayer {
 
   private wanted() {
     const want = new Set<number>();
-    const around = (center: number, r: number) => {
-      const c = Math.round(center);
-      for (let k = -r; k <= r; k++) {
-        const j = this.index(c + k);
-        if (j !== null) want.add(j);
-      }
+    const add = (j: number) => {
+      const k = this.index(j);
+      if (k !== null) want.add(k);
     };
-    around(this.current, RADIUS);
-    around(this.target, TARGET_RADIUS);
+    const c = Math.round(this.current);
+    const t = Math.round(this.target);
+    for (let k = -RADIUS; k <= RADIUS; k++) add(c + k);
+    // Every frame the playhead will pass on its way to the target, up to SPAN.
+    const dir = Math.sign(t - c);
+    for (let step = 1; step <= Math.min(Math.abs(t - c), SPAN); step++) add(c + dir * step);
+    for (let k = -TARGET_RADIUS; k <= TARGET_RADIUS; k++) add(t + k);
     return want;
+  }
+
+  /** Signed distance from the playhead to frame i, the short way round a loop. */
+  private delta(i: number) {
+    const n = this.manifest.frames;
+    if (!this.manifest.loop) return i - this.current;
+    let d = i - (((this.current % n) + n) % n);
+    if (d > n / 2) d -= n;
+    if (d < -n / 2) d += n;
+    return d;
   }
 
   private evict(keep: Set<number>) {
@@ -257,10 +280,13 @@ export class SequencePlayer {
     this.windowKey = key;
     const want = this.wanted();
     this.evict(want);
-    // Nearest first, so the frame on screen is ready soonest.
-    const order = [...want].sort(
-      (a, b) => this.distance(a, this.current) - this.distance(b, this.current)
-    );
+    // Nearest first, and frames ahead of the playhead before frames behind it.
+    const dir = Math.sign(this.target - this.current);
+    const rank = (i: number) => {
+      const d = this.delta(i);
+      return Math.abs(d) + (dir !== 0 && Math.sign(d) === -dir ? RADIUS : 0);
+    };
+    const order = [...want].sort((a, b) => rank(a) - rank(b));
     for (const i of order) {
       if (this.decoding.size >= DECODE_CONCURRENCY) break;
       const blob = this.blobs[i];
@@ -316,20 +342,21 @@ export class SequencePlayer {
     const k = 1 - Math.pow(1 - this.opts.ease, dt / 16.667);
     const d = this.target - this.current;
     const moving = Math.abs(d) > 0.002;
-    this.current = moving ? this.current + d * k : this.target;
+    const step = Math.max(-MAX_STEP, Math.min(MAX_STEP, d * k));
+    this.current = moving ? this.current + step : this.target;
     this.updateWindow();
     if (moving || this.dirty) this.draw();
     if (moving && this.active) this.raf = requestAnimationFrame(this.tick);
   };
 
-  private nearest(i: number): Frame | null {
-    let best: Frame | null = null;
+  private nearest(i: number): number | null {
+    let best: number | null = null;
     let bestD = Infinity;
-    for (const [j, f] of this.decoded) {
+    for (const j of this.decoded.keys()) {
       const d = this.distance(j, i);
       if (d < bestD) {
         bestD = d;
-        best = f;
+        best = j;
       }
     }
     return best;
@@ -341,9 +368,19 @@ export class SequencePlayer {
     const i0 = Math.floor(pos);
     const t = pos - i0;
     const i1 = this.manifest.loop ? (i0 + 1) % n : Math.min(n - 1, i0 + 1);
-    const a = this.decoded.get(i0) ?? this.nearest(i0);
-    if (!a) return;
+    const shown = this.decoded.has(i0) ? i0 : this.nearest(i0);
+    if (shown === null) return;
+    const a = this.decoded.get(shown)!;
     const b = t > 0.01 ? (this.decoded.get(i1) ?? null) : null;
+    if (DEBUG) {
+      const all = (window.__seqStats ??= {});
+      const st = (all[this.base] ??= { draws: 0, lagged: 0, maxLag: 0, blendMissing: 0 });
+      const lag = this.distance(shown, i0);
+      st.draws++;
+      if (lag > 1) st.lagged++;
+      st.maxLag = Math.max(st.maxLag, lag);
+      if (t > 0.01 && !b) st.blendMissing++;
+    }
     const { ctx, canvas } = this;
     const rect = this.fitRect(a.width, a.height, canvas.width, canvas.height);
     ctx.globalCompositeOperation = 'source-over';

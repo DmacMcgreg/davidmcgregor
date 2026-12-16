@@ -199,6 +199,7 @@ export function PracticeFilm({ chapters, src = '/media/practice' }: { chapters: 
                 type="button"
                 className={`film__rail-item${active === i ? ' is-active' : ''}`}
                 aria-current={active === i ? 'step' : undefined}
+                aria-label={`0${i + 1} ${c.title}`}
                 onClick={() => goTo(i)}
               >
                 <span className="film__rail-track">
