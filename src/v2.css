@@ -302,9 +302,9 @@ section {
   position: absolute;
   inset: 0;
   z-index: 1;
+  /* The marble shader lights the scene; this only seats the nav and the lead text. */
   background:
-    radial-gradient(ellipse at 30% 20%, transparent 0%, rgba(7, 9, 14, 0.4) 70%),
-    linear-gradient(180deg, transparent 0%, rgba(7, 9, 14, 0.6) 100%);
+    linear-gradient(180deg, rgba(7, 9, 14, 0.3) 0%, transparent 20%, transparent 52%, rgba(7, 9, 14, 0.62) 100%);
   pointer-events: none;
 }
 
@@ -2085,7 +2085,7 @@ section {
 }
 
 /* =========================================================
-   Motion: hero sculpture, practice film, contact scene
+   Motion: hero object, practice film, contact scene
    ========================================================= */
 .seq { position: absolute; inset: 0; }
 .seq__poster,
@@ -2099,35 +2099,73 @@ section {
 .seq__poster { transition: opacity 0.6s var(--ease-out-quart); }
 .seq__poster.is-hidden { opacity: 0; }
 
-/* Hero: the brass agent-graph sculpture, a Blender turntable */
-.hero__sculpture {
-  --size: min(46vw, 80vh, 760px);
+/* Hero: the gold loop, drawn live on one WebGL canvas. It is placed against the name:
+   beside it on wide screens (its foot level with the name's), above it on narrow ones. */
+.hero__stage { position: relative; }
+.hero__title { position: relative; z-index: 1; }
+/* The name's letters begin their fade a hair above zero. A fade that starts at exactly zero is
+   not counted as painted by the browser until the web font swaps in, which made the page's
+   largest paint wait on the font files. */
+.hero__title .stagger-char.is-visible { animation: hero-char-in 0.8s var(--ease-out-expo) both; }
+@keyframes hero-char-in {
+  from { opacity: 0.02; }
+  to { opacity: 1; }
+}
+.hero__object {
+  --size: min(38vw, 60vh, 600px);
   position: absolute;
-  z-index: 2;
-  right: clamp(0px, 4vw, 88px);
-  top: 50%;
+  right: 0;
+  bottom: calc(var(--size) * -0.07);
   width: var(--size);
   height: var(--size);
-  margin-top: calc(var(--size) / -2 - 3vh);
   pointer-events: none;
 }
-.hero__sculpture::before {
-  content: "";
+/* The canvas runs past its box so the shadow and glow have room to fade out. */
+.hero__object-canvas {
   position: absolute;
-  inset: 16%;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(212, 162, 76, 0.18) 0%, rgba(212, 162, 76, 0.06) 42%, transparent 70%);
-  filter: blur(24px);
+  inset: -14%;
+  width: 128%;
+  height: 128%;
+  max-width: none;
+  display: block;
+  opacity: 0;
+  transition: opacity 1.6s var(--ease-out-quart);
 }
-@media (max-width: 900px) {
-  .hero__sculpture {
-    --size: min(92vw, 52vh);
-    right: -8vw;
-    top: 8vh;
-    margin-top: 0;
-  }
+.hero__object-canvas.is-ready { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .hero__object-canvas { transition: none; }
 }
 
+@media (max-width: 900px) {
+  /* The object takes whatever height is left above the name, so it can never sit on text. */
+  .hero { align-items: stretch; }
+  .hero__content,
+  .hero__stage {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .hero__stage { flex: 1 1 auto; }
+  .hero__object {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    flex: 1 1 0;
+    min-height: 150px;
+    width: auto;
+    height: auto;
+    /* start just under the header, not under the hero's desktop-sized top padding */
+    margin: calc(6.75rem - var(--space-4xl)) 0 var(--space-sm);
+  }
+  /* a square as tall as the space, its loop's edge near the right gutter */
+  .hero__object-canvas {
+    inset: -14% 0 auto auto;
+    width: auto;
+    height: 128%;
+    aspect-ratio: 1;
+    transform: translateX(11%);
+  }
+}
 /* Practice: four disciplines as one pinned film */
 .film {
   position: relative;
