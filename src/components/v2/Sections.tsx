@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { MagneticButton, Reveal, StaggerText } from './Primitives';
 import { ShaderHero, type ShaderIntensity } from './Shaders';
 import { HeroSculpture } from '../motion/HeroSculpture';
-import { PracticeFilm } from '../motion/PracticeFilm';
+import { PracticeScenes } from '../motion/PracticeScenes';
 import { ParallaxScene } from '../motion/ParallaxScene';
 
 interface ShaderSectionProps {
@@ -252,8 +252,26 @@ const PILLARS = [
 ];
 
 export function V2Pillars() {
+  const ref = useRef<HTMLElement>(null);
+
+  // A direct link to /#ai arrives before this section exists, so the browser's own jump misses it.
+  useEffect(() => {
+    if (window.location.hash !== '#ai') return;
+    const land = () => ref.current?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    land();
+    // Web fonts reflow the sections above; land again once they are in, unless the visitor has moved on.
+    let live = true;
+    const y = window.scrollY;
+    document.fonts?.ready.then(() => {
+      if (live && Math.abs(window.scrollY - y) < 4) land();
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
   return (
-    <section className="pillars" id="ai">
+    <section ref={ref} className="pillars" id="ai">
       <div className="container">
         <div className="pillars__intro">
           <Reveal>
@@ -266,7 +284,7 @@ export function V2Pillars() {
           </Reveal>
         </div>
       </div>
-      <PracticeFilm chapters={PILLARS} />
+      <PracticeScenes chapters={PILLARS} />
     </section>
   );
 }
