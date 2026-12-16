@@ -1,6 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { MagneticButton, ParallaxShape, Reveal, StaggerText } from './Primitives';
-import { ShaderAurora, ShaderField, ShaderHero, type ShaderIntensity } from './Shaders';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { MagneticButton, Reveal, StaggerText } from './Primitives';
+import { ShaderHero, type ShaderIntensity } from './Shaders';
+import { HeroSculpture } from '../motion/HeroSculpture';
+import { PracticeFilm } from '../motion/PracticeFilm';
+import { ParallaxScene } from '../motion/ParallaxScene';
 
 interface ShaderSectionProps {
   shaderIntensity?: ShaderIntensity;
@@ -33,13 +36,15 @@ function useTorontoTime() {
 
 export function V2Hero({ shaderIntensity = 'high' }: ShaderSectionProps) {
   const timeStr = useTorontoTime();
+  const heroRef = useRef<HTMLElement>(null);
 
   return (
-    <section className="hero" id="top">
+    <section className="hero" id="top" ref={heroRef}>
       <div className="hero__shader">
         <ShaderHero intensity={shaderIntensity} />
       </div>
       <div className="hero__vignette" />
+      <HeroSculpture targetRef={heroRef} />
 
       <div className="hero__meta">
         <div className="hero__meta-row">
@@ -246,40 +251,9 @@ const PILLARS = [
   },
 ];
 
-export function V2Pillars({ shaderIntensity = 'high' }: ShaderSectionProps) {
+export function V2Pillars() {
   return (
     <section className="pillars" id="ai">
-      <div className="pillars__shader" aria-hidden="true">
-        <ShaderField intensity={shaderIntensity} />
-      </div>
-      <ParallaxShape
-        type="ring"
-        size={220}
-        color="var(--gold)"
-        speed={0.3}
-        top="8%"
-        right="6%"
-        opacity={0.18}
-      />
-      <ParallaxShape
-        type="disc"
-        size={12}
-        color="var(--gold)"
-        speed={0.6}
-        top="40%"
-        left="3%"
-        opacity={0.6}
-      />
-      <ParallaxShape
-        type="ring"
-        size={80}
-        color="var(--silver-blue)"
-        speed={0.4}
-        bottom="18%"
-        right="12%"
-        opacity={0.3}
-      />
-
       <div className="container">
         <div className="pillars__intro">
           <Reveal>
@@ -291,21 +265,8 @@ export function V2Pillars({ shaderIntensity = 'high' }: ShaderSectionProps) {
             </h2>
           </Reveal>
         </div>
-
-        <div className="pillars__grid">
-          {PILLARS.map((p, i) => (
-            <Reveal key={p.title} delay={i * 100} className="pillar">
-              <div className="pillar__accent" />
-              <div>
-                <div className="pillar__index">0{i + 1} / 04</div>
-                <h3 className="pillar__title">{p.title}</h3>
-              </div>
-              <p className="pillar__desc">{p.desc}</p>
-            </Reveal>
-          ))}
-        </div>
-
       </div>
+      <PracticeFilm chapters={PILLARS} />
     </section>
   );
 }
@@ -441,12 +402,11 @@ function V2ContactForm() {
   );
 }
 
-export function V2Contact({ shaderIntensity = 'high' }: ShaderSectionProps) {
+export function V2Contact() {
+  const contactRef = useRef<HTMLElement>(null);
   return (
-    <section className="contact" id="contact">
-      <div className="contact__shader" aria-hidden="true">
-        <ShaderAurora intensity={shaderIntensity} />
-      </div>
+    <section className="contact" id="contact" ref={contactRef}>
+      <ParallaxScene targetRef={contactRef} />
       <div className="contact__mark" aria-hidden="true">
         d
       </div>

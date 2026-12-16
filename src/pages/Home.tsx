@@ -7,9 +7,9 @@ export function Home() {
       <V2Hero shaderIntensity="high" />
       <V2Ticker />
       <V2About />
-      <V2Pillars shaderIntensity="high" />
+      <V2Pillars />
       <V2Projects projects={projects} layout="carousel" />
-      <V2Contact shaderIntensity="high" />
+      <V2Contact />
     </>
   );
 }

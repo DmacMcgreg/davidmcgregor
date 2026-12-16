@@ -703,7 +703,9 @@ section {
   position: relative;
   background: var(--deep-2);
   border-top: 1px solid var(--border);
-  overflow: hidden;
+  /* clip, not hidden: hidden makes a scroll container and stops the film from pinning */
+  overflow: clip;
+  padding-bottom: 0;
 }
 
 .pillars__shader {
@@ -2080,4 +2082,246 @@ section {
   background: var(--gold);
   width: 32px;
   transform: scaleY(2);
+}
+
+/* =========================================================
+   Motion: hero sculpture, practice film, contact scene
+   ========================================================= */
+.seq { position: absolute; inset: 0; }
+.seq__poster,
+.seq__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.seq__poster { transition: opacity 0.6s var(--ease-out-quart); }
+.seq__poster.is-hidden { opacity: 0; }
+
+/* Hero: the brass agent-graph sculpture, a Blender turntable */
+.hero__sculpture {
+  --size: min(46vw, 80vh, 760px);
+  position: absolute;
+  z-index: 2;
+  right: clamp(0px, 4vw, 88px);
+  top: 50%;
+  width: var(--size);
+  height: var(--size);
+  margin-top: calc(var(--size) / -2 - 3vh);
+  pointer-events: none;
+}
+.hero__sculpture::before {
+  content: "";
+  position: absolute;
+  inset: 16%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(212, 162, 76, 0.18) 0%, rgba(212, 162, 76, 0.06) 42%, transparent 70%);
+  filter: blur(24px);
+}
+@media (max-width: 900px) {
+  .hero__sculpture {
+    --size: min(92vw, 52vh);
+    right: -8vw;
+    top: 8vh;
+    margin-top: 0;
+  }
+}
+
+/* Practice: four disciplines as one pinned film */
+.film {
+  position: relative;
+  height: 420vh;
+  margin-top: var(--space-xl);
+}
+.film__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+.film__media {
+  position: absolute;
+  inset: 0;
+  background: var(--deep-2);
+}
+.film__still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 72% 50%;
+}
+.film__shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(13, 27, 46, 0.94) 0%, rgba(13, 27, 46, 0.74) 24%, rgba(13, 27, 46, 0) 54%),
+    linear-gradient(180deg, var(--deep-2) 0%, rgba(13, 27, 46, 0) 16%, rgba(13, 27, 46, 0) 78%, var(--deep-2) 100%);
+}
+.film__content {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.film__copy {
+  display: grid;
+  max-width: 30rem;
+}
+.film__chapter { grid-area: 1 / 1; }
+.film__index {
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: var(--space-sm);
+}
+.film__title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.25rem, 4.4vw, 4.25rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: var(--paper);
+  margin-bottom: var(--space-md);
+}
+.film__desc {
+  color: rgba(237, 230, 211, 0.78);
+  max-width: 36ch;
+  line-height: 1.65;
+}
+.film__rail {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: var(--space-xl);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-md);
+}
+.film__rail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.5rem 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: rgba(237, 230, 211, 0.5);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: color 0.3s var(--ease-out-quart);
+}
+.film__rail-item:hover,
+.film__rail-item.is-active { color: var(--paper); }
+.film__rail-item:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 4px;
+}
+.film__rail-track {
+  position: relative;
+  height: 1px;
+  background: rgba(237, 230, 211, 0.16);
+  overflow: hidden;
+}
+.film__rail-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--gold);
+  transform-origin: 0 50%;
+}
+.film__rail-num {
+  color: var(--gold);
+  margin-right: 0.5em;
+}
+@media (max-width: 767px) {
+  .film { height: 400vh; }
+  .film__media { bottom: 36%; }
+  .film__still { object-position: 70% 50%; }
+  .film__shade {
+    background: linear-gradient(180deg, var(--deep-2) 0%, rgba(13, 27, 46, 0) 12%, rgba(13, 27, 46, 0) 50%, rgba(13, 27, 46, 0.96) 64%, var(--deep-2) 100%);
+  }
+  .film__content {
+    justify-content: flex-end;
+    padding-bottom: calc(var(--space-xl) + 2.25rem);
+  }
+  .film__title { font-size: clamp(2rem, 9vw, 2.75rem); margin-bottom: var(--space-sm); }
+  .film__desc { font-size: var(--text-small); }
+  .film__rail { bottom: var(--space-md); gap: 0.5rem; }
+  .film__rail-name { display: none; }
+}
+
+/* Contact: one photograph split into depth planes */
+.scene {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  aspect-ratio: 16 / 9;
+  max-height: 100%;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.scene__plane {
+  position: absolute;
+  inset: -5% -3%;
+}
+.scene__plane picture,
+.scene__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.scene__img {
+  object-fit: cover;
+  object-position: 70% 100%;
+}
+.scene__img--float {
+  animation: scene-float 9s ease-in-out infinite alternate;
+  transform-origin: 64% 46%;
+}
+@keyframes scene-float {
+  from { transform: translate3d(0, -6px, 0) rotate(-0.5deg); }
+  to { transform: translate3d(0, 8px, 0) rotate(0.4deg); }
+}
+.scene__shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, var(--deep-2) 0%, rgba(13, 27, 46, 0) 32%),
+    linear-gradient(90deg, var(--deep-2) 0%, rgba(13, 27, 46, 0.55) 20%, rgba(13, 27, 46, 0) 46%);
+}
+@media (max-width: 767px) {
+  .contact { padding-bottom: calc(var(--space-xl) + 86vw); }
+  .scene {
+    aspect-ratio: 1296 / 1224;
+    max-height: none;
+  }
+  .scene__img { object-position: 50% 100%; }
+  .scene__shade {
+    background: linear-gradient(180deg, var(--deep-2) 0%, rgba(13, 27, 46, 0) 36%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene__img--float { animation: none; }
+}
+/* The desk scene now fills the corner the monogram used. */
+.contact__mark { display: none; }
+/* Keep the contact details over the empty wall, beside the form, clear of the desk. */
+@media (min-width: 768px) {
+  .contact__grid {
+    max-width: 640px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
