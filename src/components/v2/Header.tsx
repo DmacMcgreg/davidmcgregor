@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { pauseSmoothScroll } from '../motion/smoothScroll';
 import { Link, useLocation } from 'react-router-dom';
 
 const LINKS = [
@@ -52,6 +53,7 @@ export function V2Header() {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    pauseSmoothScroll(true);
     menuRef.current?.querySelector<HTMLElement>('a')?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -78,6 +80,7 @@ export function V2Header() {
     document.addEventListener('keydown', onKey);
     return () => {
       document.body.style.overflow = prev;
+      pauseSmoothScroll(false);
       document.removeEventListener('keydown', onKey);
     };
   }, [open, close]);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { scrollToY } from './smoothScroll';
 import {
   type MotionStyle,
   type MotionValue,
@@ -595,7 +596,7 @@ export function PracticeScenes({ chapters }: { chapters: Chapter[] }) {
     const top = el.getBoundingClientRect().top + window.scrollY;
     const span = el.offsetHeight - stage.offsetHeight;
     const [a, b] = RESTS[i];
-    window.scrollTo({ top: top + span * ((a + b) / 2), behavior: reduce ? 'auto' : 'smooth' });
+    scrollToY(top + span * ((a + b) / 2), !reduce);
   };
 
   return (
