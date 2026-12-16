@@ -195,14 +195,26 @@ export function ShaderHero({ intensity = 'medium' }: ShaderProps) {
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
+    // Pause while the hero is offscreen, as ShaderField and ShaderAurora do.
+    let visible = true;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        visible = e.isIntersecting;
+      },
+      { threshold: 0 }
+    );
+    io.observe(canvas);
+
     let raf = 0;
     const start = performance.now();
     const frame = (now: number) => {
-      gl.uniform1f(uTime, (now - start) / 1000);
-      gl.uniform2f(uRes, canvas.width, canvas.height);
-      gl.uniform2f(uMouse, mouse[0], mouse[1]);
-      gl.uniform1f(uIntensity, intAmount);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      if (visible) {
+        gl.uniform1f(uTime, (now - start) / 1000);
+        gl.uniform2f(uRes, canvas.width, canvas.height);
+        gl.uniform2f(uMouse, mouse[0], mouse[1]);
+        gl.uniform1f(uIntensity, intAmount);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
@@ -211,6 +223,7 @@ export function ShaderHero({ intensity = 'medium' }: ShaderProps) {
       cancelAnimationFrame(raf);
       window.removeEventListener('mousemove', onMove);
       ro.disconnect();
+      io.disconnect();
     };
   }, [intensity]);
 
