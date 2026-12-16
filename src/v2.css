@@ -125,6 +125,7 @@ body {
   background: var(--deep-2);
   overflow-x: hidden;
   min-height: 100vh;
+  min-height: 100svh;
   font-weight: 400;
 }
 
@@ -279,12 +280,119 @@ section {
   vertical-align: super;
 }
 
+/* Scrolled: solid, blurred ink bar so body text never slides under the header */
+.site-header {
+  border-bottom: 1px solid transparent;
+  transition: background-color 0.35s var(--ease-out-quart), border-color 0.35s var(--ease-out-quart),
+    padding 0.35s var(--ease-out-quart);
+}
+.site-header.is-scrolled {
+  mix-blend-mode: normal;
+  background: rgba(7, 9, 14, 0.82);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  border-bottom-color: var(--border);
+  padding-top: var(--space-sm);
+  padding-bottom: var(--space-sm);
+}
+.site-header__brand { white-space: nowrap; }
+
+.site-menu-button { display: none; }
+.site-menu { display: none; }
+
+@media (max-width: 767px) {
+  .site-header {
+    padding: 0.625rem var(--gutter);
+    mix-blend-mode: normal;
+    min-height: 3.5rem;
+    gap: var(--space-sm);
+  }
+  .site-header.is-scrolled { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+  .site-header.is-menu-open {
+    background: var(--deep-2);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-bottom-color: var(--border);
+  }
+  .site-header__logo { width: 30px; height: 30px; }
+  .site-header__brand { min-width: 0; font-size: 1rem; }
+  .site-nav { display: none; }
+
+  .site-menu-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 44px;
+    margin-right: -0.5rem;
+    padding: 0 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--paper);
+    cursor: pointer;
+  }
+  .site-menu-button:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }
+  .site-menu-button__icon { position: relative; width: 18px; height: 8px; }
+  .site-menu-button__icon i {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1.5px;
+    background: var(--gold);
+    transition: transform 0.35s var(--ease-out-expo);
+  }
+  .site-menu-button__icon i:first-child { top: 0; }
+  .site-menu-button__icon i:last-child { bottom: 0; }
+  .is-menu-open .site-menu-button__icon i:first-child { transform: translateY(3.25px) rotate(45deg); }
+  .is-menu-open .site-menu-button__icon i:last-child { transform: translateY(-3.25px) rotate(-45deg); }
+
+  .site-menu {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-header) - 1);
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 6.5rem var(--gutter) var(--space-xl);
+    background: var(--deep-2);
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.3s var(--ease-out-quart), visibility 0s linear 0.3s;
+  }
+  .site-menu.is-open {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.3s var(--ease-out-quart);
+  }
+  .site-menu__nav { display: flex; flex-direction: column; border-top: 1px solid var(--border-strong); }
+  .site-menu__nav a {
+    display: grid;
+    grid-template-columns: 2.25rem 1fr auto;
+    align-items: baseline;
+    gap: var(--space-sm);
+    padding: 1.1rem 0;
+    border-bottom: 1px solid var(--border-strong);
+    color: var(--paper);
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 9vw, 2.75rem);
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    font-weight: 400;
+  }
+  .site-menu__nav a:focus-visible { outline: 1px solid var(--gold); outline-offset: -1px; }
+  .site-menu__count { font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.12em; color: var(--gold); }
+  .site-menu__arrow { font-family: var(--font-mono); font-size: 1.1rem; color: var(--muted); }
+  .site-menu__nav a:active .site-menu__name { color: var(--gold); }
+}
+
 /* =========================================================
    Hero
    ========================================================= */
 .hero {
   position: relative;
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   align-items: flex-end;
   padding-bottom: var(--space-2xl);
@@ -2325,3 +2433,67 @@ section {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* =========================================================
+   Phone polish (below 768px): one gutter, tighter rhythm,
+   no collisions. Nothing here changes the desktop layout.
+   ========================================================= */
+@media (max-width: 767px) {
+  :root { --gutter: 1.25rem; }
+
+  /* Section rhythm: the 8rem desktop padding read as dead bands on a phone */
+  .about,
+  .projects { padding-top: 4.5rem; padding-bottom: 4.5rem; }
+  .pillars { padding-top: 4.5rem; }
+  .pillars__intro { gap: var(--space-md); margin-bottom: var(--space-lg); }
+
+  /* Hero: stacked, full-width CTAs; the scroll cue has no room on a phone */
+  .hero {
+    padding-top: 6.5rem;
+    padding-bottom: var(--space-xl);
+  }
+  .hero__scroll { display: none; }
+  .hero__bottom { margin-top: var(--space-lg); padding-top: var(--space-md); gap: var(--space-lg); }
+  .hero__cta-group {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-xs);
+    width: 100%;
+  }
+  .hero__cta-group .btn {
+    width: 100%;
+    justify-content: space-between;
+    white-space: nowrap;
+  }
+
+  /* Project carousel: arrows sit in their own row under the card, not on the image */
+  .carousel-v2__stage { height: 568px; }
+  .carousel-v2__slide { top: 250px; }
+  .carousel-v2__nav,
+  .carousel-v2__nav:hover {
+    top: auto;
+    bottom: 0;
+    transform: none;
+    box-shadow: none;
+  }
+  .carousel-v2__nav { width: 44px; height: 44px; font-size: 1.1rem; }
+  .carousel-v2__nav--prev { left: var(--gutter); }
+  .carousel-v2__nav--next { right: var(--gutter); }
+  .carousel-v2__controls { grid-template-columns: minmax(0, 1fr); margin-top: var(--space-md); }
+  .carousel-v2__controls > * { min-width: 0; }
+  .carousel-v2__meta-title { white-space: normal; overflow: visible; }
+
+  /* Contact: less air above the heading, desk scene tucked under the details */
+  .contact { padding-top: 5rem; }
+}
+
+/* The old sticky offset (top: 120px) still shifts the relatively positioned portrait down.
+   On a phone that pushed the portrait over the "02 — About" label. */
+@media (max-width: 767px) {
+  .about__portrait { top: 0; }
+}
+
+/* A label sat flush against the heading under it */
+.projects .label,
+.contact .label { margin-bottom: 0.75rem; }
+.contact .label { margin-bottom: 1.25rem; }
