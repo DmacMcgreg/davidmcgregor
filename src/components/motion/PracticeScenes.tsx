@@ -1,3 +1,4 @@
+import { useReducedMotion } from '../motion/useReducedMotion';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { scrollToY } from './smoothScroll';
@@ -6,7 +7,6 @@ import {
   type MotionValue,
   motion,
   useMotionValueEvent,
-  useReducedMotion,
   useScroll,
   useTransform,
 } from 'framer-motion';
@@ -21,7 +21,7 @@ const RESTS: [number, number][] = [
   [0.9, 1],
 ];
 const LAST = RESTS.length - 1;
-const FADE = 0.06;
+const FADE = 0.085;
 
 /**
  * One project per chapter, redrawn from its screenshot in the Selected Work carousel.
@@ -40,10 +40,10 @@ const SLOT_H = 54;
  * the window takes its next shape, the new screen fades in and starts to build.
  * The build then finishes a little way into the rest.
  */
-const OUT: Span = [0.04, 0.4];
+const OUT: Span = [0.29, 0.61];
 const RESHAPE: Span = [0.18, 0.82];
-const IN: Span = [0.36, 0.6];
-const BUILD_FROM = 0.38;
+const IN: Span = [0.40, 0.69];
+const BUILD_FROM = 0.19;
 const BUILD_INTO_REST = 0.3;
 
 type Span = [number, number];
@@ -436,12 +436,15 @@ type Film = { progress: MotionValue<number>; enter: MotionValue<number> };
 function Screen({ index, film, live, children }: { index: number; film: Film; live: boolean; children: ReactNode }) {
   const { progress, enter } = film;
   const opacity = useTransform(progress, (p) => shownAt(p, index));
+  const x = useTransform(progress, (p) =>
+    (1 - smooth(arriving(p, index)) - smooth(leaving(p, index))) * 32 + '%'
+  );
   const visibility = useTransform(opacity, (o) => (o < 0.004 ? 'hidden' : 'visible'));
   const built = useTransform<number, number>([progress, enter], ([p, e]) => builtAt(p, e, index));
   return (
     <motion.div
       className={`film__screen${live ? ' is-live' : ''}`}
-      style={vars({ '--b': built }, { opacity, visibility })}
+      style={vars({ '--b': built }, { opacity, visibility, x })}
     >
       {children}
     </motion.div>
@@ -466,6 +469,16 @@ function Caption({ index, film, isActive }: { index: number; film: Film; isActiv
 
 function Window({ film, active, live, reduce }: { film: Film; active: number; live: number; reduce: boolean }) {
   const { progress, enter } = film;
+  // Recede at each handoff, then face the reader squarely during the rests.
+  const turn = useTransform(progress, (p) => {
+    for (let i = 1; i <= LAST; i++) {
+      const t = arriving(p, i);
+      if (t > 0 && t < 1) return Math.sin(Math.PI * t) ** 2;
+    }
+    return 0;
+  });
+  const rotateY = useTransform(turn, [0, 1], [0, -13]);
+  const scale = useTransform(turn, [0, 1], [1, 0.92]);
   const w = useTransform(progress, (p) => sizeAt(p, 'w'));
   const h = useTransform(progress, (p) => sizeAt(p, 'h'));
   // The caption follows the window's bottom edge as it changes height.
@@ -476,7 +489,7 @@ function Window({ film, active, live, reduce }: { film: Film; active: number; li
   return (
     <motion.div className="film__rig" style={{ opacity, y }}>
       <div className="film__slot" aria-hidden="true">
-        <motion.div className="film__window" style={vars({ '--w': w, '--h': h })}>
+        <motion.div className="film__window" style={vars({ '--w': w, '--h': h }, { rotateY, scale, transformPerspective: 1100 })}>
           <div className="film__chrome">
             <i />
             <i />
@@ -516,23 +529,19 @@ function ChapterCopy({
   reduce: boolean;
   isActive: boolean;
 }) {
-  const [a, b] = RESTS[index];
-  const first = index === 0;
-  const last = index === total - 1;
-  const opacity = useTransform(
-    progress,
-    [a - FADE - 0.02, a - 0.02, b + 0.02, b + FADE + 0.02],
-    [first ? 1 : 0, 1, 1, last ? 1 : 0]
-  );
-  const y = useTransform(
-    progress,
-    [a - FADE - 0.02, a - 0.02, b + 0.02, b + FADE + 0.02],
-    [first ? 0 : 24, 0, 0, last ? 0 : -24]
-  );
+  // Slide the lines through a shared mask so there is no empty midpoint.
+  const from = index === 0 ? 0 : RESTS[index - 1][1] + 0.1;
+  const to = index === total - 1 ? 1 : RESTS[index][1] + 0.1;
+  const y = useTransform(progress, (p) => {
+    const enter = index === 0 ? 1 : smooth(seg(p, from - FADE, from + FADE));
+    const leave = index === total - 1 ? 0 : smooth(seg(p, to - FADE, to + FADE));
+    return (1 - enter - leave) * 100 + '%';
+  });
   return (
     <motion.article
       className="film__chapter"
-      style={reduce ? { opacity: isActive ? 1 : 0 } : { opacity, y }}
+      aria-hidden={!isActive}
+      style={reduce ? { opacity: isActive ? 1 : 0 } : { y }}
     >
       <div className="film__index">
         0{index + 1} / 0{total}

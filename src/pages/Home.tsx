@@ -4,7 +4,7 @@ import { projects } from '../data/projects';
 export function Home() {
   return (
     <>
-      <V2Hero shaderIntensity="high" />
+      <V2Hero />
       <V2Ticker />
       <V2About />
       <V2Pillars />

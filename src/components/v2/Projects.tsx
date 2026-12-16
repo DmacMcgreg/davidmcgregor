@@ -1,5 +1,7 @@
+import { useReducedMotion } from '../motion/useReducedMotion';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
+import { type MotionStyle, motion, useScroll, useTransform } from 'framer-motion';
+import { Link, useLocation } from 'react-router-dom';
 import type { Project } from '../../data/projects';
 import { Reveal } from './Primitives';
 
@@ -25,9 +27,10 @@ interface ProjectCardProps {
   index: number;
   variant: 'editorial' | 'carousel';
   total: number;
+  active?: boolean;
 }
 
-function ProjectCard({ p, index, variant, total }: ProjectCardProps) {
+function ProjectCard({ p, index, variant, total, active = true }: ProjectCardProps) {
   let cls = 'card';
   if (variant === 'editorial') {
     if (index === 0) cls += ' card--featured';
@@ -39,6 +42,7 @@ function ProjectCard({ p, index, variant, total }: ProjectCardProps) {
     <Link
       to={`/projects/${p.id}`}
       className={cls}
+      tabIndex={active ? undefined : -1}
       data-cursor-label="View"
       data-project={p.id}
     >
@@ -66,11 +70,22 @@ function EditorialLayout({ projects }: { projects: Project[] }) {
   );
 }
 
+// On Back, return to the same project as well as the same scroll position.
+let lastSlide: { key: string; index: number } | undefined;
+
 function CarouselLayout({ projects }: { projects: Project[] }) {
-  const [active, setActive] = useState(0);
+  const { key } = useLocation();
+  const [active, setActive] = useState(() => lastSlide?.key === key ? lastSlide.index : 0);
+  useEffect(() => { lastSlide = { key, index: active }; }, [key, active]);
   const [isDragging, setIsDragging] = useState(false);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const total = projects.length;
+  const stage = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: stage, offset: ['start end', 'end start'] });
+  const scale = useTransform(scrollYProgress, [0, 0.4, 0.76, 1], [0.78, 1, 1, 0.94]);
+  const rotateX = useTransform(scrollYProgress, [0, 0.4], [22, 0]);
+  const spread = useTransform(scrollYProgress, [0, 0.44], [0.24, 1]);
 
   const go = useCallback(
     (i: number) => {
@@ -159,8 +174,12 @@ function CarouselLayout({ projects }: { projects: Project[] }) {
 
   return (
     <div className={`carousel-v2 ${isDragging ? 'is-dragging' : ''}`}>
-      <div className="carousel-v2__stage">
-        <div className="carousel-v2__track" ref={trackRef}>
+      <div className="carousel-v2__stage" ref={stage}>
+        <motion.div
+          className="carousel-v2__track"
+          ref={trackRef}
+          style={reduce ? undefined : { scale, rotateX, transformPerspective: 1200, '--spread': spread } as MotionStyle}
+        >
           {projects.map((p, i) => {
             let rel = i - active;
             if (rel > total / 2) rel -= total;
@@ -187,11 +206,11 @@ function CarouselLayout({ projects }: { projects: Project[] }) {
                 onClick={() => rel !== 0 && go(i)}
                 aria-hidden={rel !== 0}
               >
-                <ProjectCard p={p} index={i} variant="carousel" total={total} />
+                <ProjectCard p={p} index={i} variant="carousel" total={total} active={rel === 0} />
               </div>
             );
           })}
-        </div>
+        </motion.div>
 
         <button
           className="carousel-v2__nav carousel-v2__nav--prev"

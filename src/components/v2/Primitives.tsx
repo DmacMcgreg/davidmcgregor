@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import {
   useEffect,
   useRef,
@@ -106,7 +107,7 @@ export function MagneticButton({
 
   useEffect(() => {
     const el = ref.current as HTMLElement | null;
-    if (!el) return;
+    if (!el || matchMedia('(prefers-reduced-motion: reduce), (pointer: coarse)').matches) return;
     const onMove = (e: globalThis.MouseEvent) => {
       const rect = el.getBoundingClientRect();
       const x = e.clientX - rect.left - rect.width / 2;
@@ -134,15 +135,15 @@ export function MagneticButton({
 
   if (href) {
     return (
-      <a
+      <Link
         ref={ref as React.RefObject<HTMLAnchorElement>}
-        href={href}
+        to={href}
         className={cls}
         data-cursor-label={cursorLabel || ''}
         onClick={onClick}
       >
         {content}
-      </a>
+      </Link>
     );
   }
   return (
@@ -176,21 +177,22 @@ export function Reveal({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    let timer: number | undefined;
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((e) => {
           if (e.isIntersecting) {
-            window.setTimeout(() => {
+            timer = window.setTimeout(() => {
               (e.target as HTMLElement).classList.add('is-visible');
-            }, delay);
+            }, Math.min(delay, 160));
             io.unobserve(e.target);
           }
         });
       },
-      { threshold: 0.15, rootMargin: '-40px' }
+      { threshold: 0.04, rootMargin: '0px 0px -4%' }
     );
     io.observe(el);
-    return () => io.disconnect();
+    return () => { io.disconnect(); window.clearTimeout(timer); };
   }, [delay]);
 
   return (

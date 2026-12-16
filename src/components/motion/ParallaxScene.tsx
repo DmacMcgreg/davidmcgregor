@@ -1,9 +1,9 @@
+import { useReducedMotion } from '../motion/useReducedMotion';
 import { type RefObject, useEffect } from 'react';
 import {
   type MotionValue,
   motion,
   useMotionValue,
-  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
@@ -44,9 +44,10 @@ function Plane({
     [progress, py] as MotionValue<number>[],
     ([p, q]: number[]) => (1 - p) * SCROLL_TRAVEL * layer.depth + q * POINTER_Y * layer.depth
   );
+  const scale = useTransform(progress, [0, 1], [1.055 + layer.depth * .06, 1]);
   const x = useTransform(px, (v) => v * POINTER_X * layer.depth);
   return (
-    <motion.div className="scene__plane" style={reduce ? undefined : { x, y }}>
+    <motion.div className="scene__plane" style={reduce ? undefined : { x, y, scale }}>
       <picture>
         <source media="(max-width: 767px)" srcSet={`${src}/${layer.name}-m.webp`} />
         <img

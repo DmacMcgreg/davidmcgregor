@@ -1,11 +1,18 @@
 import { useParams, Link, Navigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { useRef } from 'react';
+import { useReducedMotion } from '../components/motion/useReducedMotion';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import { RevealText, ParallaxShape } from '../components/shared';
 import { getProjectBySlug, projects } from '../data/projects';
 import styles from './Project.module.css';
 
 export function Project() {
   const { slug } = useParams<{ slug: string }>();
+  const image = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: image, offset: ['start end', 'end start'] });
+  const scale = useTransform(scrollYProgress, [0, .55], [1.16, 1]);
+  const clipPath = useTransform(scrollYProgress, [0, .4], ['inset(0% 9%)', 'inset(0% 0%)']);
   const project = slug ? getProjectBySlug(slug) : undefined;
 
   if (!project) {
@@ -102,15 +109,13 @@ export function Project() {
       </section>
 
       {/* Project Image */}
-      <section className={styles.imageSection}>
+      <section ref={image} className={styles.imageSection}>
         <motion.div
           className={styles.imageWrapper}
-          initial={{ opacity: 0, y: 60 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 1, ease: [0.16, 1, 0.3, 1] }}
+          style={reduce ? undefined : { clipPath }}
         >
           {project.image ? (
-            <img
+            <motion.img style={reduce ? undefined : { scale }}
               src={project.image}
               alt={project.title}
               className={styles.image}

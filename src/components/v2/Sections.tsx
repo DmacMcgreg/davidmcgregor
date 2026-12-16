@@ -1,13 +1,11 @@
+import { useReducedMotion } from '../motion/useReducedMotion';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { MagneticButton, Reveal, StaggerText } from './Primitives';
-import { ShaderHero, type ShaderIntensity } from './Shaders';
+import { Link } from 'react-router-dom';
+import { motion, useScroll, useTransform } from 'framer-motion';
+import { MagneticButton, Reveal } from './Primitives';
 import { HeroObject } from '../motion/HeroObject';
 import { PracticeScenes } from '../motion/PracticeScenes';
 import { ParallaxScene } from '../motion/ParallaxScene';
-
-interface ShaderSectionProps {
-  shaderIntensity?: ShaderIntensity;
-}
 
 function useTorontoTime() {
   const [timeStr, setTimeStr] = useState(() =>
@@ -34,69 +32,33 @@ function useTorontoTime() {
   return timeStr;
 }
 
-export function V2Hero({ shaderIntensity = 'high' }: ShaderSectionProps) {
+export function V2Hero() {
   const timeStr = useTorontoTime();
-  const heroRef = useRef<HTMLElement>(null);
-
+  const hero = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: hero, offset: ['start start', 'end start'] });
+  const y = useTransform(scrollYProgress, [0, 1], ['0%', '8%']);
+  const opacity = useTransform(scrollYProgress, [0.28, 0.88], [1, 0]);
   return (
-    <section className="hero" id="top" ref={heroRef}>
-      <div className="hero__shader">
-        <ShaderHero intensity={shaderIntensity} />
-      </div>
-      <div className="hero__vignette" />
-
-      <div className="hero__meta">
-        <div className="hero__meta-row">
-          <span className="hero__meta-label">Portfolio</span>
-          <span>/ v2 · mmxxvi</span>
+    <section className="hero" ref={hero}>
+      <HeroObject />
+      <motion.div className="container hero__content" style={reduce ? undefined : { y, opacity }}>
+        <p className="hero__role">AI Solutions Engineer</p>
+        <h1 className="hero__name">
+          <span>David</span>{' '}
+          <em>McGregor</em>
+        </h1>
+        <p className="hero__lead">
+          I design multi-agent systems and lead the engineering teams that bring them into production.
+        </p>
+        <div className="hero__actions">
+          <MagneticButton href="#work" cursorLabel="Work">Selected work</MagneticButton>
+          <MagneticButton href="#contact" variant="ghost" cursorLabel="Say hi">Get in touch</MagneticButton>
         </div>
-        <div className="hero__meta-row">
-          <span className="hero__meta-label">Location</span>
-          <span>43.65°N · Toronto</span>
-        </div>
-      </div>
-
-      <div className="container hero__content">
-        {/* The object is placed against the name: beside it on wide screens, above it on narrow. */}
-        <div className="hero__stage">
-          <HeroObject targetRef={heroRef} />
-          <h1 className="hero__title">
-            <div className="hero__title-row">
-              <StaggerText text="David" className="hero__first" stagger={50} />
-            </div>
-            <div className="hero__title-row">
-              <StaggerText text="McGregor" className="hero__last" delay={0} stagger={50} />
-            </div>
-          </h1>
-        </div>
-
-        <div className="hero__bottom">
-          <Reveal delay={900}>
-            <p className="hero__lead">
-              AI Solutions Engineer who <strong>ships</strong>. I design multi-agent systems,
-              lead engineering teams, and translate what's possible with AI into software that
-              works in production.
-            </p>
-          </Reveal>
-          <Reveal delay={1100}>
-            <div className="hero__cta-group">
-              <MagneticButton href="#work" variant="primary" cursorLabel="View Work">
-                Selected Work
-              </MagneticButton>
-              <MagneticButton href="#contact" variant="ghost" cursorLabel="Say hi">
-                Get in touch
-              </MagneticButton>
-            </div>
-          </Reveal>
-        </div>
-      </div>
-
-      <div className="hero__scroll">
-        <span>Scroll</span>
-        <div className="hero__scroll-line">
-          <div className="hero__scroll-dot" />
-        </div>
-        <span style={{ color: 'var(--gold)' }}>{timeStr}</span>
+      </motion.div>
+      <div className="container hero__foot">
+        <span>Toronto, Canada <time>{timeStr}</time></span>
+        <Link to="#about">Scroll <span aria-hidden="true">↓</span></Link>
       </div>
     </section>
   );
@@ -113,15 +75,19 @@ const TICKER_ITEMS = [
 ];
 
 export function V2Ticker() {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
+  const x = useTransform(scrollYProgress, [0, 1], ['0vw', '-48vw']);
   return (
-    <div className="ticker" aria-hidden="true">
-      <div className="ticker__track">
+    <div ref={ref} className="ticker" aria-hidden="true">
+      <motion.div className="ticker__track" style={reduce ? undefined : { x }}>
         {[...TICKER_ITEMS, ...TICKER_ITEMS, ...TICKER_ITEMS].map((t, i) => (
           <span key={i} className="ticker__item">
             {t}
           </span>
         ))}
-      </div>
+      </motion.div>
     </div>
   );
 }
@@ -164,24 +130,29 @@ const SKILLS: { category: string; items: string[] }[] = [
 ];
 
 export function V2About() {
+  const portrait = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: portrait, offset: ['start end', 'end start'] });
+  const y = useTransform(scrollYProgress, [0, 1], ['-3%', '3%']);
+  const scale = useTransform(scrollYProgress, [0, 0.55, 1], [1.17, 1.065, 1.1]);
+  const clipPath = useTransform(scrollYProgress, [0, 0.38], ['inset(12% 12% 24%)', 'inset(0% 0% 0%)']);
   return (
     <section className="about" id="about">
       <div className="container">
         <div className="about__grid">
-          <div>
-            <Reveal>
-              <div className="about__portrait">
-                <img
-                  className="about__portrait-image"
-                  src="/images/profile-photo.jpg"
-                  alt="David McGregor"
-                />
-                <div className="about__portrait-meta">
-                  <span>David McGregor</span>
-                  <span>01/01</span>
-                </div>
+          <div className="about__sticky">
+            <motion.div ref={portrait} className="about__portrait" style={reduce ? undefined : { clipPath }}>
+              <motion.img
+                style={reduce ? undefined : { scale, y }}
+                className="about__portrait-image"
+                src="/images/profile-photo.jpg"
+                alt="David McGregor"
+              />
+              <div className="about__portrait-meta">
+                <span>David McGregor</span>
+                <span>01/01</span>
               </div>
-            </Reveal>
+            </motion.div>
           </div>
           <div>
             <Reveal>
@@ -216,20 +187,20 @@ export function V2About() {
             </Reveal>
           </div>
         </div>
-        <Reveal delay={200} className="about__skills-wrap">
+        <div className="about__skills-wrap">
           <div className="about__skills">
-            {SKILLS.map((g) => (
-              <div key={g.category} className="about__skill-group">
+            {SKILLS.map((g, i) => (
+              <Reveal key={g.category} className="about__skill-group" delay={(i % 3) * 70}>
                 <h4>{g.category}</h4>
                 <ul className="about__chip-list">
                   {g.items.map((s) => (
                     <li key={s}>{s}</li>
                   ))}
                 </ul>
-              </div>
+              </Reveal>
             ))}
           </div>
-        </Reveal>
+        </div>
       </div>
     </section>
   );
@@ -255,26 +226,8 @@ const PILLARS = [
 ];
 
 export function V2Pillars() {
-  const ref = useRef<HTMLElement>(null);
-
-  // A direct link to /#ai arrives before this section exists, so the browser's own jump misses it.
-  useEffect(() => {
-    if (window.location.hash !== '#ai') return;
-    const land = () => ref.current?.scrollIntoView({ behavior: 'instant', block: 'start' });
-    land();
-    // Web fonts reflow the sections above; land again once they are in, unless the visitor has moved on.
-    let live = true;
-    const y = window.scrollY;
-    document.fonts?.ready.then(() => {
-      if (live && Math.abs(window.scrollY - y) < 4) land();
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-
   return (
-    <section ref={ref} className="pillars" id="ai">
+    <section className="pillars" id="ai">
       <div className="container">
         <div className="pillars__intro">
           <Reveal>

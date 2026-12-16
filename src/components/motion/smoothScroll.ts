@@ -15,7 +15,8 @@ export function startSmoothScroll() {
   lenis = new Lenis({
     autoRaf: true,
     lerp: 0.09,
-    anchors: { offset: 0 },
+    // React Router owns the URL. V2Layout scrolls after route and menu updates.
+    anchors: false,
     stopInertiaOnNavigate: true,
   });
   return lenis;
@@ -35,6 +36,8 @@ export function pauseSmoothScroll(paused: boolean) {
 
 /** Scroll the window to `top`, through Lenis when it runs so the two never fight. */
 export function scrollToY(top: number, smooth = true) {
-  if (lenis) lenis.scrollTo(top, { immediate: !smooth });
-  else window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+  if (lenis) {
+    lenis.resize();
+    lenis.scrollTo(top, { immediate: !smooth });
+  } else window.scrollTo({ top, behavior: 'instant' });
 }

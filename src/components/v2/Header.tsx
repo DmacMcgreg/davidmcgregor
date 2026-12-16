@@ -1,4 +1,6 @@
+import { useReducedMotion } from '../motion/useReducedMotion';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { motion, useScroll } from 'framer-motion';
 import { pauseSmoothScroll } from '../motion/smoothScroll';
 import { Link, useLocation } from 'react-router-dom';
 
@@ -12,6 +14,8 @@ const LINKS = [
 export function V2Header() {
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
+  const { scrollYProgress } = useScroll();
+  const reduce = useReducedMotion();
   // The menu is open for one path only, so a route change closes it without an effect.
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === location.pathname;
@@ -92,6 +96,7 @@ export function V2Header() {
   return (
     <>
       <header className={cls}>
+        {!reduce && <motion.div className="site-header__progress" aria-hidden="true" style={{ scaleX: scrollYProgress }} />}
         <Link
           to="/"
           className="site-header__brand"
@@ -120,10 +125,10 @@ export function V2Header() {
         </Link>
         <nav className="site-nav" aria-label="Primary">
           {LINKS.map((l) => (
-            <a key={l.href} href={l.href} data-cursor-label={l.cursor}>
+            <Link key={l.href} to={l.href} data-cursor-label={l.cursor}>
               <span className="site-nav__count">{l.n}</span>
               {l.label}
-            </a>
+            </Link>
           ))}
         </nav>
         <button
@@ -151,13 +156,13 @@ export function V2Header() {
       >
         <nav aria-label="Menu" className="site-menu__nav">
           {LINKS.map((l) => (
-            <a key={l.href} href={l.href} onClick={() => close(false)} tabIndex={open ? 0 : -1}>
+            <Link key={l.href} to={l.href} onClick={() => close(false)} tabIndex={open ? 0 : -1}>
               <span className="site-menu__count">{l.n}</span>
               <span className="site-menu__name">{l.label}</span>
               <span className="site-menu__arrow" aria-hidden="true">
                 →
               </span>
-            </a>
+            </Link>
           ))}
         </nav>
       </div>
