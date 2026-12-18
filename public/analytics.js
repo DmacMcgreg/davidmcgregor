@@ -7,8 +7,6 @@
 
   // Only the production hostnames count. Localhost, LAN previews, *.pages.dev and file: send nothing.
   if (!HOSTS.includes(location.hostname)) return;
-  // Automated browsers (our own page checks, Lighthouse) and our own browsers (UA marker CNInternal) send nothing.
-  if (navigator.webdriver === true || /Headless|Playwright|Puppeteer|agent-browser|Lighthouse|PageSpeed|CNInternal|bot\b|crawl|spider|slurp/i.test(navigator.userAgent)) return;
 
   // Device opt-out: visit /?cn_internal=1 once in a browser to stop counting it, /?cn_internal=0 to count it again.
   // The old ?notrack=1 / ?notrack=0 link still works and sets the same flag.
@@ -60,6 +58,9 @@
     try { flagged = flagged || localStorage.getItem(FLAG) === '1' || localStorage.getItem(LEGACY) === '1'; } catch (_) {}
     if (flagged) { store(true); return; }  // rewriting renews the cookie's age and migrates notrack to cn_internal
   }
+
+  // Automated browsers (our own page checks, Lighthouse) and our own browsers (UA marker CNInternal) send nothing.
+  if (navigator.webdriver === true || /Headless|Playwright|Puppeteer|agent-browser|Lighthouse|PageSpeed|CNInternal|bot\b|crawl|spider|slurp/i.test(navigator.userAgent)) return;
 
   // Global Privacy Control means no tracking at all.
   if (navigator.globalPrivacyControl === true) return;
