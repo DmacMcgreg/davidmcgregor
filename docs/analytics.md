@@ -1,6 +1,6 @@
 # Analytics
 
-`public/analytics.js` loads the Google tag (GA4) 1.5 seconds after the page finishes loading, so it doesn't slow the first paint. `GOOGLE_TAG_ID` at the top of that file holds the GA4 measurement ID. It is an empty string for now, which keeps analytics off. Fill in the `G-…` ID from the GA4 web stream for davidmcgregor.site to turn it on.
+`public/analytics.js` loads the Google tag (GA4) 1.5 seconds after the page finishes loading, so it doesn't slow the first paint. `GOOGLE_TAG_ID` at the top of that file holds the measurement ID `G-7Y8NJ270WM`: the GA4 property "davidmcgregor.site" (property 570893485, web stream "davidmcgregor.site website", stream ID 16575058721) in the "David McGregor" Analytics account (a149419742). Set it to an empty string to turn analytics off.
 
 ## Who is counted
 
@@ -15,9 +15,11 @@ Open the link once on each laptop and phone:
 
 The link sets a `notrack=1` cookie for `.davidmcgregor.site` (about 400 days, renewed on every visit) and a `localStorage.notrack` backup, removes `?notrack` from the address and shows a pill for four seconds: "Analytics off on this device". While the flag is present, the script returns before it loads Google's tag. It works on production only. A browser that clears cookies and site data needs the link again.
 
-### Home network
+### Why there is no IP rule
 
-Once the GA4 property exists, add an "internal traffic" rule for our public IP in the web stream's tag settings and set the Internal Traffic data filter to Active.
+GA4 can also exclude "internal traffic" by IP address. We don't use it: our home IP changes, and a stale rule would silently drop whoever gets that address next. Each device opts out with the link above instead, on any network.
+
+Safari keeps a cookie set by a script for at most 7 days after the last visit. The script renews the flag on every visit, so a phone that hasn't opened the site for over a week needs the link again.
 
 ## Events
 

@@ -1,7 +1,7 @@
 // davidmcgregor.site analytics: the Google tag (GA4), loaded after the page settles.
 // It stays off until GOOGLE_TAG_ID is filled in. Events are listed in docs/analytics.md.
 (() => {
-  const GOOGLE_TAG_ID = '';                       // GA4 measurement ID (G-…); empty means analytics is off
+  const GOOGLE_TAG_ID = 'G-7Y8NJ270WM';           // GA4 measurement ID (G-…); empty means analytics is off
   const HOSTS = ['davidmcgregor.site', 'www.davidmcgregor.site'];  // the only places that count
   const APEX = 'davidmcgregor.site';             // the opt-out cookie covers this domain and its subdomains
 
