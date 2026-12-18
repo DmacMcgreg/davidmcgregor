@@ -7,33 +7,58 @@
 
   // Only the production hostnames count. Localhost, LAN previews, *.pages.dev and file: send nothing.
   if (!HOSTS.includes(location.hostname)) return;
-  // Automated browsers (our own page checks, Lighthouse) send nothing.
-  if (navigator.webdriver === true || /HeadlessChrome|Playwright|Lighthouse|PageSpeed|Chrome-Lighthouse/i.test(navigator.userAgent)) return;
+  // Automated browsers (our own page checks, Lighthouse) and our own browsers (UA marker CNInternal) send nothing.
+  if (navigator.webdriver === true || /Headless|Playwright|Puppeteer|agent-browser|Lighthouse|PageSpeed|CNInternal|bot\b|crawl|spider|slurp/i.test(navigator.userAgent)) return;
 
-  // Device opt-out: visit /?notrack=1 once on a device to stop counting it, /?notrack=0 to count it again.
-  const COOKIE = 'notrack';
-  const cookieOn = () => document.cookie.split('; ').includes(COOKIE + '=1');
+  // Device opt-out: visit /?cn_internal=1 once in a browser to stop counting it, /?cn_internal=0 to count it again.
+  // The old ?notrack=1 / ?notrack=0 link still works and sets the same flag.
+  const FLAG = 'cn_internal';
+  const LEGACY = 'notrack';
+  const cookieOn = (n) => document.cookie.split('; ').includes(n + '=1');
   const store = (on) => {
-    document.cookie = `${COOKIE}=${on ? 1 : ''}; domain=.${APEX}; path=/; max-age=${on ? 34560000 : 0}; SameSite=Lax; Secure`;
-    try { on ? localStorage.setItem(COOKIE, '1') : localStorage.removeItem(COOKIE); } catch (_) {}
+    const dom = `domain=.${APEX}; path=/; SameSite=Lax; Secure`;
+    document.cookie = `${FLAG}=${on ? 1 : ''}; ${dom}; max-age=${on ? 34560000 : 0}`;
+    if (!on) document.cookie = `${LEGACY}=; ${dom}; max-age=0`;
+    try {
+      if (on) localStorage.setItem(FLAG, '1');
+      else { localStorage.removeItem(FLAG); localStorage.removeItem(LEGACY); }
+    } catch (_) {}
   };
-  const param = new URLSearchParams(location.search).get(COOKIE);
-  if (param === '1' || param === '0') {
-    store(param === '1');
+  const params = new URLSearchParams(location.search);
+  const raw = [params.get(FLAG), params.get(LEGACY)].find((v) => v === '1' || v === '0');
+  if (raw !== undefined) {
+    const on = raw === '1';
+    store(on);
+    // One-tap return hop: only https://nexus-traffic.pages.dev is allowed, nothing else.
+    let hop = null;
+    try {
+      const r = new URL(params.get('cn_return') || '');
+      if (r.protocol === 'https:' && r.hostname === 'nexus-traffic.pages.dev') hop = r.href;
+    } catch (_) {}
     const url = new URL(location.href);
-    url.searchParams.delete(COOKIE);
+    [FLAG, LEGACY, 'cn_return'].forEach((k) => url.searchParams.delete(k));
     history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    if (hop) {
+      location.replace(`${hop}${hop.includes('?') ? '&' : '?'}host=${encodeURIComponent(location.hostname)}&state=${on ? 1 : 0}`);
+      return;
+    }
     const pill = document.createElement('div');
-    pill.textContent = param === '1' ? 'Analytics off on this device' : 'Analytics on for this device';
+    pill.textContent = on ? 'Analytics off on this device' : 'Analytics on for this device';
     pill.setAttribute('role', 'status');
     pill.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;background:#111;color:#fff;font:14px/1.3 system-ui,-apple-system,sans-serif;padding:10px 16px;border-radius:999px;box-shadow:0 2px 12px rgba(0,0,0,.3);pointer-events:none';
     const show = () => { document.body.appendChild(pill); setTimeout(() => pill.remove(), 4000); };
     document.body ? show() : addEventListener('DOMContentLoaded', show);
-    if (param === '1') return;
+    if (on) return;
   } else {
-    let flagged = cookieOn();
-    try { flagged = flagged || localStorage.getItem(COOKIE) === '1'; } catch (_) {}
-    if (flagged) { store(true); return; }  // rewriting renews the cookie's age
+    // Strip a stray cn_return when there is no flag param.
+    if (params.has('cn_return')) {
+      const url = new URL(location.href);
+      url.searchParams.delete('cn_return');
+      history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    }
+    let flagged = cookieOn(FLAG) || cookieOn(LEGACY);
+    try { flagged = flagged || localStorage.getItem(FLAG) === '1' || localStorage.getItem(LEGACY) === '1'; } catch (_) {}
+    if (flagged) { store(true); return; }  // rewriting renews the cookie's age and migrates notrack to cn_internal
   }
 
   // Global Privacy Control means no tracking at all.

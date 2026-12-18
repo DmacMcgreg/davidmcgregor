@@ -10,10 +10,12 @@ The script sends nothing unless the page is on `davidmcgregor.site` or `www.davi
 
 Open the link once on each laptop and phone:
 
-- Off: https://www.davidmcgregor.site/?notrack=1
-- On again: https://www.davidmcgregor.site/?notrack=0
+- Off: https://www.davidmcgregor.site/?cn_internal=1
+- On again: https://www.davidmcgregor.site/?cn_internal=0
 
-The link sets a `notrack=1` cookie for `.davidmcgregor.site` (about 400 days, renewed on every visit) and a `localStorage.notrack` backup, removes `?notrack` from the address and shows a pill for four seconds: "Analytics off on this device". While the flag is present, the script returns before it loads Google's tag. It works on production only. A browser that clears cookies and site data needs the link again.
+The older `?notrack=1` link still works and sets the same flag. To do every site of ours in one tap, open https://nexus-traffic.pages.dev/exclude (Traffic Atlas). It hops through each site with `cn_return`, which the script follows only when it points at `https://nexus-traffic.pages.dev`; any other value is ignored. Our own automated browsers carry `CNInternal` in their user agent and are skipped.
+
+The link sets a `cn_internal=1` cookie for `.davidmcgregor.site` (about 400 days, renewed on every visit) and a `localStorage.cn_internal` backup, removes `?cn_internal` from the address and shows a pill for four seconds: "Analytics off on this device". While the flag is present, the script returns before it loads Google's tag. It works on production only. A browser that clears cookies and site data needs the link again.
 
 ### Why there is no IP rule
 
